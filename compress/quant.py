@@ -30,11 +30,21 @@ class _Calib:
         return next(self.it, None)
 
 
-def quantise_dynamic(src: Path, dst: Path):
-    """int8 weights, activations stay float and are quantised on the fly (no calibration data needed)."""
+def quantise_dynamic(src: Path, dst: Path, linear_only: bool = False):
+    """int8 weights, activations quantised on the fly (no calibration data needed).
+
+    ONNX Runtime recommends this for transformer/RNN models (MatMul-heavy); on a CNN it also turns every
+    convolution into ConvInteger. linear_only=True restricts it to MatMul/Gemm, the recommended use."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
-    quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8)
+    kw = {"op_types_to_quantize": ["MatMul", "Gemm"]} if linear_only else {}
+    quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8, **kw)
     return dst
+
+
+def _chunk(n_batches: int) -> int:
+    """Batches per range update. ONNX Runtime fails ("No data is collected") if the number of batches is an
+    exact multiple of it, because the last update then finds nothing left, so pick one that leaves a remainder."""
+    return next(k for k in range(3, max(n_batches, 2) + 2) if n_batches % k)
 
 
 def quantise_static(src: Path, dst: Path, calib_batches: list[np.ndarray], per_channel: bool = True):
@@ -45,7 +55,10 @@ def quantise_static(src: Path, dst: Path, calib_batches: list[np.ndarray], per_c
     quant_pre_process(str(src), str(pre))
     quantize_static(str(pre), str(dst), _Calib(calib_batches), quant_format=QuantFormat.QDQ,
                     per_channel=per_channel, activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8,
-                    calibrate_method=CalibrationMethod.MinMax)
+                    calibrate_method=CalibrationMethod.MinMax,
+                    # compute activation ranges batch by batch instead of keeping every intermediate tensor
+                    # of every calibration image in memory (that needed >8 GB for EfficientNet and was killed)
+                    extra_options={"CalibMaxIntermediateOutputs": _chunk(len(calib_batches))})
     pre.unlink(missing_ok=True)
     return dst
 

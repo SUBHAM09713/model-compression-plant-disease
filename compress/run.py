@@ -159,7 +159,8 @@ def main():
     MODELS.mkdir(exist_ok=True)
     train_dl, val_dl, test_dl, names = loaders()
     teacher = load_teacher()
-    calib = [x.numpy() for x, _ in islice(val_dl, 5)]               # 320 validation images for int8 calibration
+    # 320 validation images for int8 calibration, in batches of 8 to keep memory low
+    calib = [b for x, _ in islice(val_dl, 5) for b in np.split(x.numpy(), 8)]
     out = {"classes": len(names)}
 
     out["fp32 (PyTorch, GPU)"] = cached("fp32", lambda: {**eval_torch(teacher, test_dl), "size_mb": P.size_mb(teacher),
@@ -168,7 +169,9 @@ def main():
                                                          "size_mb": round(P.size_mb(teacher) / 2, 2)})
     onx = Q.export_onnx(load_teacher(), MODELS / "teacher.onnx")
     out["ONNX fp32 (CPU)"] = cached("onnx_fp32", lambda: eval_onnx(onx, test_dl))
-    out["ONNX int8 weights only (dynamic)"] = cached("onnx_dyn", lambda: eval_onnx(Q.quantise_dynamic(onx, MODELS / "teacher_dyn.onnx"), test_dl))
+    out["ONNX int8 dynamic, all layers"] = cached("onnx_dyn", lambda: eval_onnx(Q.quantise_dynamic(onx, MODELS / "teacher_dyn.onnx"), test_dl))
+    out["ONNX int8 dynamic, linear layer only"] = cached("onnx_dyn_linear", lambda: eval_onnx(
+        Q.quantise_dynamic(onx, MODELS / "teacher_dyn_linear.onnx", linear_only=True), test_dl))
     out["ONNX int8 static (calibrated)"] = cached("onnx_static", lambda: eval_onnx(Q.quantise_static(onx, MODELS / "teacher_int8.onnx", calib), test_dl))
 
     prune_res = {}

@@ -49,3 +49,9 @@ def test_kd_loss_zero_when_student_matches_teacher_and_labels_ignored():
 def test_latency_reports_median():
     r = Q.latency_ms(lambda a: a * 2, [np.ones(3)] * 20, warmup=2)
     assert set(r) == {"median_ms", "p90_ms"}
+
+
+def test_calibration_chunk_never_divides_batch_count():
+    for n in range(1, 50):
+        k = Q._chunk(n)
+        assert k >= 3 and n % k != 0
