@@ -47,18 +47,30 @@ def _chunk(n_batches: int) -> int:
     return next(k for k in range(3, max(n_batches, 2) + 2) if n_batches % k)
 
 
-def quantise_static(src: Path, dst: Path, calib_batches: list[np.ndarray], per_channel: bool = True):
-    """int8 weights and activations; activation ranges measured on a few hundred training images."""
+def quantise_static(src: Path, dst: Path, calib_batches: list[np.ndarray], per_channel: bool = True,
+                    method: str = "minmax", op_types: list[str] | None = None, percentile: float = 99.99):
+    """int8 weights and activations; activation ranges measured on calibration images.
+
+    method: "minmax" (range = observed min/max: one outlier stretches it), "percentile" (clip the top
+    0.01%), or "entropy". op_types: quantise only these operator types (e.g. Conv/Gemm/MatMul) and
+    keep the rest, such as the squeeze-excitation Sigmoid/Mul, in float."""
     from onnxruntime.quantization import CalibrationMethod, QuantFormat, QuantType, quantize_static
     from onnxruntime.quantization.shape_inference import quant_pre_process
     pre = dst.with_suffix(".pre.onnx")
     quant_pre_process(str(src), str(pre))
+    cm = {"minmax": CalibrationMethod.MinMax, "percentile": CalibrationMethod.Percentile,
+          "entropy": CalibrationMethod.Entropy}[method]
+    if method == "minmax":
+        # compute ranges a few batches at a time instead of keeping every intermediate tensor of every
+        # calibration image in memory (that needed >8 GB for EfficientNet and was killed)
+        extra = {"CalibMaxIntermediateOutputs": _chunk(len(calib_batches))}
+    else:
+        # histogram calibrators keep all intermediate tensors, so call them with few images
+        extra = {"CalibPercentile": percentile} if method == "percentile" else {}
+    kw = {"op_types_to_quantize": op_types} if op_types else {}
     quantize_static(str(pre), str(dst), _Calib(calib_batches), quant_format=QuantFormat.QDQ,
                     per_channel=per_channel, activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8,
-                    calibrate_method=CalibrationMethod.MinMax,
-                    # compute activation ranges batch by batch instead of keeping every intermediate tensor
-                    # of every calibration image in memory (that needed >8 GB for EfficientNet and was killed)
-                    extra_options={"CalibMaxIntermediateOutputs": _chunk(len(calib_batches))})
+                    calibrate_method=cm, extra_options=extra, **kw)
     pre.unlink(missing_ok=True)
     return dst
 

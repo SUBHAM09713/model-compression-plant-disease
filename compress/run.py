@@ -205,6 +205,25 @@ def main():
     out["student (distilled), ONNX fp32 (CPU)"] = cached("student_onnx", lambda: eval_onnx(so, test_dl))
     out["student (distilled), ONNX int8 static (CPU)"] = cached("student_int8", lambda: eval_onnx(Q.quantise_static(so, MODELS / "student_kd_int8.onnx", calib), test_dl))
 
+    # int8 static quantisation lost a lot of accuracy with the defaults, so try the standard fixes
+    small_calib = calib[:4]                                         # 32 images for the histogram calibrators (memory)
+    heavy = ["Conv", "Gemm", "MatMul"]
+    fixes = {}
+    for tag, path in (("teacher", onx), ("student", so)):
+        for name, kw, cal in (("MinMax, Conv/Gemm only", dict(op_types=heavy), calib),
+                              ("Percentile 99.99, Conv/Gemm only", dict(method="percentile", op_types=heavy), small_calib),
+                              ("Entropy, Conv/Gemm only", dict(method="entropy", op_types=heavy), small_calib)):
+            key = f"fix|{tag}|{name}"
+
+            def attempt(p=path, kw=kw, cal=cal, key=key):
+                dst = MODELS / (key.replace("|", "_").replace(" ", "").replace(",", "").replace("/", "") + ".onnx")
+                try:
+                    return eval_onnx(Q.quantise_static(p, dst, cal, **kw), test_dl)
+                except Exception as e:                              # record, don't lose the rest of the run
+                    return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+            fixes[f"{tag}: {name}"] = cached(key, attempt)
+    out["int8 fixes"] = fixes
+
     out["minutes"] = round((time.time() - t0) / 60, 1)
     (ROOT / "results" / ("metrics_smoke.json" if SMOKE else "metrics.json")).write_text(json.dumps(out, indent=1))
     from .plots import make_all
