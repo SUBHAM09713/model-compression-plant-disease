@@ -1,0 +1,232 @@
+{
+ "fp32": {
+  "accuracy": 0.9927,
+  "macro_f1": 0.9904,
+  "gpu_images_per_s": 703,
+  "n": 10709,
+  "size_mb": 16.52,
+  "params_M": 4.06,
+  "step_minutes": 0.3
+ },
+ "fp16": {
+  "accuracy": 0.9928,
+  "macro_f1": 0.9906,
+  "gpu_images_per_s": 717,
+  "n": 10709,
+  "size_mb": 8.26,
+  "step_minutes": 0.3
+ },
+ "onnx_fp32": {
+  "accuracy": 0.9929,
+  "macro_f1": 0.9905,
+  "size_mb": 16.21,
+  "cpu_1thread": {
+   "median_ms": 23.71,
+   "p90_ms": 26.93
+  },
+  "n": 10709,
+  "step_minutes": 3.4
+ },
+ "onnx_dyn": {
+  "accuracy": 0.07,
+  "macro_f1": 0.0285,
+  "size_mb": 4.41,
+  "cpu_1thread": {
+   "median_ms": 123.48,
+   "p90_ms": 136.08
+  },
+  "n": 10709,
+  "step_minutes": 16.0
+ },
+ "onnx_dyn_linear": {
+  "accuracy": 0.9928,
+  "macro_f1": 0.9905,
+  "size_mb": 16.09,
+  "cpu_1thread": {
+   "median_ms": 23.88,
+   "p90_ms": 26.98
+  },
+  "n": 10709,
+  "step_minutes": 2.9
+ },
+ "onnx_static": {
+  "accuracy": 0.7006,
+  "macro_f1": 0.6297,
+  "size_mb": 4.94,
+  "cpu_1thread": {
+   "median_ms": 13.98,
+   "p90_ms": 17.12
+  },
+  "n": 10709,
+  "step_minutes": 1.4
+ },
+ "prune_0.3": {
+  "accuracy": 0.9889,
+  "macro_f1": 0.9867,
+  "gpu_images_per_s": 739,
+  "n": 10709,
+  "sparsity": 0.3,
+  "gzip_mb": 12.02,
+  "step_minutes": 0.3
+ },
+ "prune_0.5": {
+  "accuracy": 0.8596,
+  "macro_f1": 0.8186,
+  "gpu_images_per_s": 811,
+  "n": 10709,
+  "sparsity": 0.5,
+  "gzip_mb": 9.4,
+  "step_minutes": 0.3
+ },
+ "prune_0.5_ft": {
+  "accuracy": 0.9909,
+  "macro_f1": 0.9877,
+  "gpu_images_per_s": 832,
+  "n": 10709,
+  "sparsity": 0.5,
+  "gzip_mb": 9.41,
+  "step_minutes": 2.7
+ },
+ "prune_0.7": {
+  "accuracy": 0.417,
+  "macro_f1": 0.2231,
+  "gpu_images_per_s": 790,
+  "n": 10709,
+  "sparsity": 0.7,
+  "gzip_mb": 6.59,
+  "step_minutes": 0.3
+ },
+ "prune_0.7_ft": {
+  "accuracy": 0.9871,
+  "macro_f1": 0.9826,
+  "gpu_images_per_s": 822,
+  "n": 10709,
+  "sparsity": 0.7,
+  "gzip_mb": 6.6,
+  "step_minutes": 2.7
+ },
+ "prune_0.9": {
+  "accuracy": 0.0308,
+  "macro_f1": 0.0016,
+  "gpu_images_per_s": 772,
+  "n": 10709,
+  "sparsity": 0.9,
+  "gzip_mb": 3.41,
+  "step_minutes": 0.3
+ },
+ "prune_0.9_ft": {
+  "accuracy": 0.7079,
+  "macro_f1": 0.4759,
+  "gpu_images_per_s": 811,
+  "n": 10709,
+  "sparsity": 0.9,
+  "gzip_mb": 3.42,
+  "step_minutes": 2.7
+ },
+ "student_False": {
+  "accuracy": 0.9941,
+  "macro_f1": 0.9916,
+  "gpu_images_per_s": 1145,
+  "n": 10709,
+  "size_mb": 6.36,
+  "params_M": 1.56,
+  "step_minutes": 4.5
+ },
+ "student_True": {
+  "accuracy": 0.9906,
+  "macro_f1": 0.9875,
+  "gpu_images_per_s": 1072,
+  "n": 10709,
+  "size_mb": 6.36,
+  "params_M": 1.56,
+  "step_minutes": 5.8
+ },
+ "student_onnx": {
+  "accuracy": 0.9905,
+  "macro_f1": 0.9875,
+  "size_mb": 6.24,
+  "cpu_1thread": {
+   "median_ms": 3.73,
+   "p90_ms": 4.89
+  },
+  "n": 10709,
+  "step_minutes": 0.5
+ },
+ "student_int8": {
+  "accuracy": 0.2156,
+  "macro_f1": 0.1748,
+  "size_mb": 1.91,
+  "cpu_1thread": {
+   "median_ms": 4.22,
+   "p90_ms": 5.23
+  },
+  "n": 10709,
+  "step_minutes": 0.6
+ },
+ "fix|teacher|MinMax, Conv/Gemm only": {
+  "accuracy": 0.72,
+  "macro_f1": 0.6573,
+  "size_mb": 4.84,
+  "cpu_1thread": {
+   "median_ms": 28.31,
+   "p90_ms": 32.43
+  },
+  "n": 10709,
+  "step_minutes": 4.8
+ },
+ "fix|teacher|Percentile 99.99, Conv/Gemm only": {
+  "accuracy": 0.9838,
+  "macro_f1": 0.9796,
+  "size_mb": 4.84,
+  "cpu_1thread": {
+   "median_ms": 29.08,
+   "p90_ms": 32.55
+  },
+  "n": 10709,
+  "step_minutes": 4.7
+ },
+ "fix|teacher|Entropy, Conv/Gemm only": {
+  "accuracy": 0.7054,
+  "macro_f1": 0.6464,
+  "size_mb": 4.84,
+  "cpu_1thread": {
+   "median_ms": 29.36,
+   "p90_ms": 32.65
+  },
+  "n": 10709,
+  "step_minutes": 4.7
+ },
+ "fix|student|MinMax, Conv/Gemm only": {
+  "accuracy": 0.1822,
+  "macro_f1": 0.1563,
+  "size_mb": 1.89,
+  "cpu_1thread": {
+   "median_ms": 4.91,
+   "p90_ms": 6.13
+  },
+  "n": 10709,
+  "step_minutes": 0.9
+ },
+ "fix|student|Percentile 99.99, Conv/Gemm only": {
+  "accuracy": 0.3301,
+  "macro_f1": 0.3361,
+  "size_mb": 1.89,
+  "cpu_1thread": {
+   "median_ms": 5.02,
+   "p90_ms": 6.18
+  },
+  "n": 10709,
+  "step_minutes": 0.9
+ },
+ "fix|student|Entropy, Conv/Gemm only": {
+  "accuracy": 0.1172,
+  "macro_f1": 0.0608,
+  "size_mb": 1.89,
+  "cpu_1thread": {
+   "median_ms": 4.97,
+   "p90_ms": 6.4
+  },
+  "n": 10709,
+  "step_minutes": 0.9
+ }
+}

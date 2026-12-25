@@ -9,16 +9,35 @@ import matplotlib.pyplot as plt
 
 
 def tradeoff(out, path):
-    """Accuracy against one-image CPU latency, bubble area ~ file size."""
+    """Accuracy against one-image CPU time for every ONNX variant; circles = EfficientNet-B0, squares = MobileNetV3."""
     pts = {k: v for k, v in out.items() if isinstance(v, dict) and "cpu_1thread" in v}
-    fig, ax = plt.subplots(figsize=(7.5, 4.4))
-    for (k, v), c in zip(pts.items(), ["#2f6fdd", "#7fa6ec", "#1a3f8f", "#2e9e6e", "#1d6b49"]):
-        ax.scatter(v["cpu_1thread"]["median_ms"], 100 * v["accuracy"], s=40 + 12 * v["size_mb"], color=c, alpha=0.85, label=f"{k}  ({v['size_mb']} MB)")
-    ax.set_xlabel("CPU time for one image, 1 thread (ms, median)"); ax.set_ylabel("test accuracy (%)")
-    ax.set_xlim(left=0); ax.grid(alpha=0.3)
-    ax.legend(fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=1)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+    pts.update({k: v for k, v in out.get("int8 fixes", {}).items() if "cpu_1thread" in v})
+    pts.pop("ONNX int8 dynamic, linear layer only", None)      # same point as fp32 (only the classifier changes)
+    short = {"ONNX fp32 (CPU)": "fp32", "ONNX int8 dynamic, all layers": "int8 dynamic, all layers",
+             "ONNX int8 dynamic, linear layer only": "int8 dynamic, linear only",
+             "ONNX int8 static (calibrated)": "int8 static, MinMax, all ops",
+             "student (distilled), ONNX fp32 (CPU)": "fp32",
+             "student (distilled), ONNX int8 static (CPU)": "int8 static, MinMax, all ops"}
+    fig, ax = plt.subplots(figsize=(9, 5))
+    for k, v in pts.items():
+        student = k.startswith("student")
+        label = short.get(k, k.split(": ", 1)[-1].replace("Percentile 99.99", "int8 static, percentile")
+                          .replace("MinMax", "int8 static, MinMax").replace("Entropy", "int8 static, entropy"))
+        good = v["accuracy"] > 0.95
+        ax.scatter(v["cpu_1thread"]["median_ms"], 100 * v["accuracy"], marker="s" if student else "o", s=60,
+                   color=("#2e9e6e" if student else "#2f6fdd") if good else "#c0392b", zorder=3)
+        ax.annotate(f"{label} ({v['size_mb']} MB)", (v["cpu_1thread"]["median_ms"], 100 * v["accuracy"]),
+                    textcoords="offset points", xytext=(6, -10) if ("ercentile" in k and not student) or "ntropy" in k else (6, 3),
+                    fontsize=6.5, color="0.25")
+    ax.set_xscale("log"); ax.set_xticks([3, 5, 10, 20, 50, 100]); ax.set_xticklabels(["3", "5", "10", "20", "50", "100"])
+    ax.set_xlabel("CPU time for one image, 1 thread (ms, median, log scale)"); ax.set_ylabel("test accuracy (%)")
+    ax.set_ylim(0, 105); ax.grid(alpha=0.3)
+    ax.scatter([], [], marker="o", color="#2f6fdd", label="EfficientNet-B0 (4.1 M params)")
+    ax.scatter([], [], marker="s", color="#2e9e6e", label="MobileNetV3-Small (1.6 M params)")
+    ax.scatter([], [], marker="o", color="#c0392b", label="below 95% accuracy")
+    ax.legend(fontsize=8, frameon=False, loc="center right")
+    for s_ in ("top", "right"):
+        ax.spines[s_].set_visible(False)
     fig.tight_layout(); fig.savefig(path, dpi=150); plt.close(fig)
 
 
